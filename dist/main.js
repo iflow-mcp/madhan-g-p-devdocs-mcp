@@ -6,6 +6,11 @@ dotenv.config();
 const core_1 = require("@nestjs/core");
 const app_module_1 = require("./app.module");
 const mcp_service_1 = require("./mcp/mcp.service");
+const shutdown = async (app) => {
+    console.error('Shutting down SSE server...');
+    await app.close();
+    process.exit(0);
+};
 async function bootstrap() {
     var _a;
     const args = process.argv.slice(2);
@@ -14,6 +19,8 @@ async function bootstrap() {
     if (port) {
         const app = await core_1.NestFactory.create(app_module_1.AppModule);
         app.enableCors();
+        process.on('SIGINT', () => shutdown(app));
+        process.on('SIGTERM', () => shutdown(app));
         await app.listen(port);
         console.error(`DevDocs MCP Server listening on port ${port} (SSE Transport)`);
         console.error(`SSE Endpoint: http://localhost:${port}/mcp/sse`);
@@ -25,14 +32,8 @@ async function bootstrap() {
         });
         const mcpService = app.get(mcp_service_1.McpService);
         await mcpService.initializeStdio();
-        process.on('SIGINT', async () => {
-            await app.close();
-            process.exit(0);
-        });
-        process.on('SIGTERM', async () => {
-            await app.close();
-            process.exit(0);
-        });
+        process.on('SIGINT', () => shutdown(app));
+        process.on('SIGTERM', () => shutdown(app));
     }
 }
 bootstrap().catch(err => {
